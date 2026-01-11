@@ -1,0 +1,212 @@
+===========================================
+COFRE MOBILE - BUILD PREVIEW APK COMMANDS
+===========================================
+
+Backend Status: ✅ ONLINE
+Backend URL: https://backend-covre.fly.dev/api
+
+Copy and paste these commands one by one:
+
+-------------------------------------------
+STEP 1: Install EAS CLI
+-------------------------------------------
+
+npm install -g eas-cli
+
+Expected: "added 1 package"
+Verify: eas --version
+Should show: "eas-cli/12.x.x"
+
+-------------------------------------------
+STEP 2: Navigate to Project
+-------------------------------------------
+
+cd C:\Users\Daffa\OneDrive\Desktop\covre\mobile
+
+Verify: dir
+Should see: package.json, app.json, src/
+
+-------------------------------------------
+STEP 3: Login to EAS
+-------------------------------------------
+
+eas login
+
+What happens:
+- Opens browser for login
+- OR prompts email/password in terminal
+
+Don't have account?
+- Go to: expo.dev
+- Click "Sign up"
+- Create free account
+
+After login, should see:
+"✔ Logged in as your-email@example.com"
+
+-------------------------------------------
+STEP 4: Initialize Project (FIRST TIME)
+-------------------------------------------
+
+eas init
+
+What it does:
+- Creates project in your Expo account
+- Generates unique project ID
+- Updates app.json automatically
+
+Prompts:
+1. "Project name?" → Type: cofre (or press Enter)
+2. Confirmation → Press Enter
+
+Expected output:
+"✔ Created project: cofre"
+"✔ Project ID: abc123... (added to app.json)"
+
+IMPORTANT: Only do this ONCE per project!
+
+-------------------------------------------
+STEP 5: Build Preview APK
+-------------------------------------------
+
+eas build --profile preview --platform android
+
+What happens:
+1. Pre-build checks (30s)
+   - Validates config
+   - Checks credentials
+
+2. Upload source code (1-2 min)
+   - Compresses files
+   - Uploads to EAS
+
+3. Queue (0-10 min)
+   - Waits for available build server
+
+4. Building (15-25 min)
+   - Installs dependencies
+   - Runs Gradle
+   - Builds APK
+
+5. Complete!
+   - Shows download link
+   - APK ready to install
+
+Expected total time: 20-40 minutes
+
+-------------------------------------------
+STEP 6: Download APK (After Build)
+-------------------------------------------
+
+Two ways:
+
+Method 1: Direct Link
+- Copy URL from terminal
+- Example: https://expo.dev/artifacts/eas/abc123.apk
+- Open in browser → Download
+
+Method 2: EAS Dashboard
+- Go to: expo.dev
+- Login
+- Click "cofre" project
+- Go to "Builds" tab
+- Find your build
+- Click "Download"
+
+APK size: ~50-70 MB (normal)
+
+-------------------------------------------
+STEP 7: Install on Android Device
+-------------------------------------------
+
+Option A: Direct Transfer
+1. Download APK to computer
+2. Connect phone via USB
+3. Copy APK to phone
+4. On phone: Tap APK → Install
+5. Allow "Unknown sources" if asked
+
+Option B: Share Link
+1. Copy download URL
+2. Send to phone (WhatsApp/Email)
+3. Open URL on phone
+4. Download → Install
+
+-------------------------------------------
+STEP 8: Test the App
+-------------------------------------------
+
+Critical tests:
+□ App opens successfully
+□ Splash screen shows
+□ Login/Register works
+□ Video feed loads (may be empty)
+□ Search opens
+□ Trending searches show
+□ Can navigate tabs
+□ No immediate crashes
+
+===========================================
+QUICK REFERENCE
+===========================================
+
+Check build status:
+> eas build:list
+
+View build details:
+> eas build:view [build-id]
+
+Cancel build:
+> eas build:cancel [build-id]
+
+View logs:
+> eas build:view [build-id] --logs
+
+===========================================
+TROUBLESHOOTING
+===========================================
+
+Problem: "eas: command not found"
+Fix: npm install -g eas-cli
+
+Problem: Build fails - credentials
+Fix: eas credentials (remove and rebuild)
+
+Problem: Build fails - Gradle
+Fix: rm -rf node_modules && npm install
+
+Problem: APK won't install
+Fix: Uninstall old version first
+
+Problem: App crashes
+Check:
+1. Backend URL correct?
+2. Internet connection?
+3. Logs: adb logcat | grep cofre
+
+===========================================
+BACKEND VERIFICATION (Already Done ✅)
+===========================================
+
+✅ https://backend-covre.fly.dev - ONLINE
+✅ /api/videos - 200 OK
+✅ /api/search/trending - 200 OK
+✅ Backend connection - VERIFIED
+
+You're ready to build! 🚀
+
+===========================================
+TIMELINE ESTIMATE
+===========================================
+
+Commands execution: 5 minutes
+Build wait time: 20-40 minutes
+Download & install: 5 minutes
+Testing: 15-30 minutes
+-----------------------------------------
+TOTAL: ~1-1.5 hours
+
+===========================================
+
+Start with STEP 1 and follow in order!
+Good luck! 🎉

@@ -1,0 +1,322 @@
+================================================================================
+QUICK FIX COMMANDS - UPLOAD VIDEO & STORIES GAGAL
+================================================================================
+
+Backend URL: https://backend-covre.fly.dev
+Issue: Upload video dan stories gagal
+Cause: PHP upload limits & missing storage directories
+
+================================================================================
+STEP 1: Check Current Logs (Lihat Error Detail)
+================================================================================
+
+fly logs -a backend-covre --tail
+
+Biarkan command ini running, kemudian:
+- Buka app mobile
+- Coba upload video atau story
+- Lihat error yang muncul di terminal
+- Screenshot error untuk debugging
+
+Ctrl+C untuk stop logs.
+
+================================================================================
+STEP 2: SSH ke Backend Fly.io
+================================================================================
+
+fly ssh console -a backend-covre
+
+# Anda sekarang inside backend server
+# Prompt akan berubah jadi: root@....:/var/www/html#
+
+================================================================================
+STEP 3: Check Current PHP Limits (Diagnosis)
+================================================================================
+
+php -i | grep upload_max_filesize
+php -i | grep post_max_size
+php -i | grep max_execution_time
+
+Expected output:
+- upload_max_filesize = 2M  ❌ TOO SMALL!
+- post_max_size = 8M        ❌ TOO SMALL!
+- max_execution_time = 30   ❌ TOO SHORT!
+
+Need to be:
+- upload_max_filesize = 100M  ✅
+- post_max_size = 100M        ✅
+- max_execution_time = 300    ✅
+
+================================================================================
+STEP 4: Create Storage Directories
+================================================================================
+
+cd /var/www/html
+
+mkdir -p storage/app/public/videos
+mkdir -p storage/app/public/stories
+mkdir -p storage/app/public/thumbnails
+mkdir -p storage/app/public/avatars
+
+chmod -R 775 storage
+chmod -R 775 bootstrap/cache
+
+chown -R www-data:www-data storage
+chown -R www-data:www-data bootstrap/cache
+
+# Verify directories created
+ls -la storage/app/public/
+
+Expected output:
+drwxrwxr-x ... avatars
+drwxrwxr-x ... stories
+drwxrwxr-x ... thumbnails
+drwxrwxr-x ... videos
+
+================================================================================
+STEP 5: Create Storage Symlink
+================================================================================
+
+php artisan storage:link
+
+Expected output:
+"The [public/storage] link has been connected to [storage/app/public]."
+
+# If error "symlink already exists":
+rm public/storage
+php artisan storage:link
+
+================================================================================
+STEP 6: Configure PHP Upload Limits
+================================================================================
+
+cat > .user.ini << 'EOF'
+upload_max_filesize = 100M
+post_max_size = 100M
+max_execution_time = 300
+max_input_time = 300
+memory_limit = 256M
+EOF
+
+# Verify file created
+cat .user.ini
+
+Expected output:
+upload_max_filesize = 100M
+post_max_size = 100M
+max_execution_time = 300
+max_input_time = 300
+memory_limit = 256M
+
+================================================================================
+STEP 7: Verify PHP Configuration Updated
+================================================================================
+
+php -i | grep upload_max_filesize
+php -i | grep post_max_size
+php -i | grep max_execution_time
+
+Should now show:
+- upload_max_filesize => 100M
+- post_max_size => 100M
+- max_execution_time => 300
+
+If NOT updated yet, that's OK - will update after restart.
+
+================================================================================
+STEP 8: Exit SSH
+================================================================================
+
+exit
+
+# You're now back to your local terminal
+
+================================================================================
+STEP 9: Restart Backend (if needed)
+================================================================================
+
+# Option 1: Restart app
+fly apps restart backend-covre
+
+# Option 2: Redeploy (ensures all changes applied)
+# (Only if you made code changes, not needed for config changes)
+
+================================================================================
+STEP 10: Test Upload from Mobile
+================================================================================
+
+1. Open Cofre app
+2. Go to Upload tab
+3. Select photo or video
+4. Fill in required fields
+5. Click "Upload Konten"
+6. Wait for upload...
+
+Expected: "Video/Foto berhasil diupload!" ✅
+
+If still fails, go to Step 11.
+
+================================================================================
+STEP 11: Advanced Debugging (If Still Fails)
+================================================================================
+
+# Terminal 1: Monitor logs
+fly logs -a backend-covre --tail
+
+# Terminal 2: SSH and check Laravel logs
+fly ssh console -a backend-covre
+cd /var/www/html
+tail -f storage/logs/laravel.log
+
+# Try upload from mobile app
+# Check errors in both terminals
+
+Common errors & solutions:
+
+Error: "The file exceeds upload_max_filesize"
+→ PHP config not applied yet, restart backend
+
+Error: "Failed to write file to disk"
+→ Storage permissions issue, run:
+  chmod -R 775 storage
+  chown -R www-data:www-data storage
+
+Error: "No such file or directory"
+→ Storage directories missing, run Step 4 again
+
+Error: "Maximum execution time exceeded"
+→ Increase max_execution_time in .user.ini
+
+Error: "Validation failed"
+→ Check backend Controller validation rules
+
+================================================================================
+ALTERNATIVE: Run Script (Easier!)
+================================================================================
+
+Instead of manual steps 4-6, run this script:
+
+# Step 1: Copy script to backend
+fly ssh console -a backend-covre
+
+# Step 2: Create script
+cd /var/www/html
+cat > fix-upload.sh << 'SCRIPT'
+#!/bin/bash
+cd /var/www/html
+mkdir -p storage/app/public/{videos,stories,thumbnails,avatars}
+chmod -R 775 storage bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache
+php artisan storage:link
+cat > .user.ini << 'EOF'
+upload_max_filesize = 100M
+post_max_size = 100M
+max_execution_time = 300
+max_input_time = 300
+memory_limit = 256M
+EOF
+echo "✅ Upload configuration complete!"
+ls -la storage/app/public/
+php -i | grep -E "upload_max|post_max|execution"
+SCRIPT
+
+# Step 3: Make executable and run
+chmod +x fix-upload.sh
+./fix-upload.sh
+
+# Step 4: Exit
+exit
+
+# Step 5: Test upload!
+
+================================================================================
+QUICK REFERENCE - Copy Paste All Commands
+================================================================================
+
+# Diagnosis:
+fly logs -a backend-covre --tail
+
+# Quick Fix (Copy paste this entire block):
+fly ssh console -a backend-covre
+cd /var/www/html
+mkdir -p storage/app/public/{videos,stories,thumbnails,avatars}
+chmod -R 775 storage bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache
+php artisan storage:link
+cat > .user.ini << 'EOF'
+upload_max_filesize = 100M
+post_max_size = 100M
+max_execution_time = 300
+max_input_time = 300
+memory_limit = 256M
+EOF
+php -i | grep -E "upload_max|post_max|execution"
+ls -la storage/app/public/
+exit
+
+# Restart backend:
+fly apps restart backend-covre
+
+# Test upload from mobile app!
+
+================================================================================
+EXPECTED TIMELINE
+================================================================================
+
+Diagnosis:           2-5 minutes
+Apply fixes:         5 minutes
+Restart backend:     1 minute
+Test upload:         2 minutes
+--------------------------
+Total:               10-15 minutes
+
+================================================================================
+SUCCESS INDICATORS
+================================================================================
+
+✅ PHP limits show 100M (not 2M)
+✅ Storage directories exist with drwxrwxr-x permissions
+✅ public/storage symlink exists
+✅ Upload from mobile shows "berhasil diupload!"
+✅ Video/story muncul di feed
+
+================================================================================
+NEED HELP?
+================================================================================
+
+If still gagal after all steps, provide:
+
+1. Fly.io logs output:
+   fly logs -a backend-covre > upload-error-logs.txt
+
+2. PHP configuration:
+   fly ssh console -a backend-covre
+   php -i | grep -E "upload|post|execution" > php-config.txt
+
+3. Storage permissions:
+   ls -laR storage/app/public/ > storage-permissions.txt
+
+4. Laravel logs:
+   cat storage/logs/laravel.log | tail -100 > laravel-error.txt
+
+Send those files for detailed debugging!
+
+================================================================================
+MOST LIKELY FIX (90% CASES)
+================================================================================
+
+The problem is PHP upload limits. Just run:
+
+fly ssh console -a backend-covre
+cd /var/www/html
+cat > .user.ini << 'EOF'
+upload_max_filesize = 100M
+post_max_size = 100M
+max_execution_time = 300
+EOF
+exit
+fly apps restart backend-covre
+
+Done! Test upload again. Should work now! ✅
+
+================================================================================
